@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<Package xmlns="http://sforce.com">
+    <types>
+        <members>ApexPulseWebhook</members>
+        <members>ApexPulseWebhookTest</members>
+        <name>ApexClass</name>
+    </types>
+    <types>
+        <members>leadPulseMonitor</members>
+        <name>LightningComponentBundle</name>
+    </types>
+    <types>
+        <members>ApexPulse_Admin</members>
+        <name>PermissionSet</name>
+    </types>
+    <version>62.0</version>
+</Package>
