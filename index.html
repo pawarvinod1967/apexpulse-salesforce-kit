@@ -1,0 +1,114 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ApexPulse — Salesforce Webhook &amp; XML Kit</title>
+<style>
+  :root { --blue: #0176d3; --navy: #032d60; --bg: #f3f3f3; --line: #dddbda; }
+  * { box-sizing: border-box; font-family: system-ui, -apple-system, sans-serif; }
+  body { margin: 0; background: var(--bg); color: #181818; }
+  header { background: var(--navy); color: #fff; padding: 16px 24px; display: flex; justify-content: space-between; align-items: center; }
+  .tag { background: #2e844a; padding: 4px 10px; border-radius: 12px; font-size: 12px; font-weight: 600; }
+  .grid { max-width: 1140px; margin: 22px auto; padding: 0 18px; display: grid; grid-template-columns: 1fr 1.3fr; gap: 18px; }
+  .box { background: #fff; border: 1px solid var(--line); border-radius: 8px; padding: 18px; }
+  h2 { margin: 0 0 12px; font-size: 16px; color: var(--navy); border-bottom: 1px solid var(--line); padding-bottom: 8px; }
+  label { display: block; font-size: 13px; font-weight: 600; margin: 10px 0 4px; }
+  input, select { width: 100%; padding: 8px; border: 1px solid #c9c9c9; border-radius: 4px; }
+  button { width: 100%; padding: 10px; margin-top: 12px; border: none; border-radius: 4px; background: var(--blue); color: #fff; font-weight: 600; cursor: pointer; }
+  button.alt { background: #fff; color: var(--blue); border: 1px solid var(--blue); margin-top: 8px; }
+  table { width: 100%; border-collapse: collapse; font-size: 13px; }
+  th, td { text-align: left; padding: 9px 6px; border-bottom: 1px solid var(--line); }
+  .pill { padding: 2px 8px; border-radius: 10px; font-size: 11px; font-weight: 700; }
+  .Hot { background: #feded8; color: #ba0517; }
+  .Warm { background: #fef1cd; color: #8c4b02; }
+  .Cold { background: #d8edff; color: #014486; }
+  pre { background: #1e1e1e; color: #9cdcfe; padding: 12px; border-radius: 6px; font-size: 12px; overflow-x: auto; }
+  @media (max-width: 800px) { .grid { grid-template-columns: 1fr; } }
+</style>
+</head>
+<body>
+<header>
+  <div><strong>ApexPulse Kit</strong><br><small>Apex REST + LWC + PermissionSet + package.xml</small></div>
+  <span class="tag">API v62.0 Ready</span>
+</header>
+<div class="grid">
+  <div class="box">
+    <h2>1. Webhook Payload Input</h2>
+    <label for="inName">Contact Name</label>
+    <input id="inName" type="text" placeholder="Enter contact name" value="Vikram Joshi">
+    <label for="inOrg">Organization</label>
+    <input id="inOrg" type="text" placeholder="Enter company" value="Sahyadri Logistics">
+    <label for="inSrc">Channel</label>
+    <select id="inSrc">
+      <option value="Stripe">Stripe Webhook (+20)</option>
+      <option value="WhatsApp">WhatsApp API (+10)</option>
+      <option value="Partner">Partner Portal (+20)</option>
+      <option value="Web">Web Form (+10)</option>
+    </select>
+    <label for="inAmt">Deal Amount (USD)</label>
+    <input id="inAmt" type="number" value="60000">
+    <button id="btnSend" type="button">Simulate Webhook Ingest</button>
+    <button id="btnDl" class="alt" type="button">Download package.xml</button>
+  </div>
+  <div class="box">
+    <h2>2. Live SLDS Component Queue</h2>
+    <table>
+      <thead><tr><th>Contact</th><th>Organization</th><th>Channel</th><th>Score</th><th>Tier</th></tr></thead>
+      <tbody id="rows"></tbody>
+    </table>
+    <h2 style="margin-top:20px;">3. manifest/package.xml</h2>
+    <pre id="xmlOut"></pre>
+  </div>
+</div>
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+  var items = [
+    { name: 'Priya Nair', org: 'Konkan Cloud', src: 'Stripe', score: 100, tier: 'Hot' },
+    { name: 'Siddharth Rao', org: 'Deccan Mart', src: 'WhatsApp', score: 70, tier: 'Warm' }
+  ];
+  var xml = [
+    '<?xml version="1.0" encoding="UTF-8"?>',
+    '<Package xmlns="http://sforce.com">',
+    '  <types><members>ApexPulseWebhook</members><members>ApexPulseWebhookTest</members><name>ApexClass</name></types>',
+    '  <types><members>leadPulseMonitor</members><name>LightningComponentBundle</name></types>',
+    '  <types><members>ApexPulse_Admin</members><name>PermissionSet</name></types>',
+    '  <version>62.0</version>',
+    '</Package>'
+  ].join('\n');
+
+  function paint() {
+    document.getElementById('xmlOut').textContent = xml;
+    var tb = document.getElementById('rows');
+    tb.innerHTML = '';
+    items.forEach(function(r) {
+      var tr = document.createElement('tr');
+      tr.innerHTML = '<td><b>' + r.name + '</b></td><td>' + r.org + '</td><td>' + r.src + '</td><td>' + r.score + '/100</td><td><span class="pill ' + r.tier + '">' + r.tier + '</span></td>';
+      tb.appendChild(tr);
+    });
+  }
+
+  document.getElementById('btnSend').addEventListener('click', function() {
+    var name = document.getElementById('inName').value.trim() || 'New Contact';
+    var org = document.getElementById('inOrg').value.trim() || 'Client Corp';
+    var src = document.getElementById('inSrc').value;
+    var amt = Number(document.getElementById('inAmt').value || 0);
+    var sc = 35 + (amt >= 50000 ? 45 : amt >= 15000 ? 25 : amt > 0 ? 10 : 0) + ((src === 'Stripe' || src === 'Partner') ? 20 : 10);
+    if (sc > 100) sc = 100;
+    var tier = sc >= 80 ? 'Hot' : (sc >= 50 ? 'Warm' : 'Cold');
+    items.unshift({ name: name, org: org, src: src, score: sc, tier: tier });
+    paint();
+  });
+
+  document.getElementById('btnDl').addEventListener('click', function() {
+    var a = document.createElement('a');
+    a.href = URL.createObjectURL(new Blob([xml], { type: 'application/xml' }));
+    a.download = 'package.xml';
+    a.click();
+  });
+
+  paint();
+});
+</script>
+</body>
+</html>
